@@ -1,0 +1,255 @@
+# AI Monitoring Platform Configuration
+
+# System Settings
+system:
+  project_name: "AI Monitoring Platform"
+  version: "1.0.0"
+  environment: "development"  # development, production
+  log_level: "INFO"
+  timezone: "Asia/Ho_Chi_Minh"
+
+# Data Collection Settings
+data_collection:
+  interval_seconds: 300  # 5 minutes
+  batch_size: 1000
+  retention_days: 90
+  
+  # Zabbix Configuration
+  zabbix:
+    enabled: true
+    api_url: "http://localhost/zabbix/api_jsonrpc.php"
+    username: "Admin"
+    password: "zabbix"
+    items:
+      - "net.if.in[eth0]"
+      - "net.if.out[eth0]"
+      - "system.cpu.util"
+      - "vm.memory.size[available]"
+  
+  # Prometheus Configuration
+  prometheus:
+    enabled: false
+    url: "http://localhost:9090"
+    queries:
+      - "rate(http_requests_total[5m])"
+      - "node_cpu_seconds_total"
+      - "node_memory_MemAvailable_bytes"
+  
+  # Application Logs
+  app_logs:
+    enabled: false
+    log_paths:
+      - "/var/log/nginx/access.log"
+      - "/var/log/application/app.log"
+    parse_format: "json"  # json, syslog, custom
+
+# Preprocessing Settings
+preprocessing:
+  resample_interval: "5min"
+  fill_method: "ffill"  # ffill, bfill, interpolate
+  outlier_method: "iqr"  # iqr, zscore, isolation_forest
+  outlier_threshold: 3.0
+  
+  # Feature Engineering
+  features:
+    rolling_windows: [5, 10, 30]  # in units of resample_interval
+    statistical_features:
+      - "mean"
+      - "std"
+      - "min"
+      - "max"
+      - "percentile_25"
+      - "percentile_75"
+    temporal_features:
+      - "hour"
+      - "day_of_week"
+      - "is_weekend"
+
+# Anomaly Detection Settings
+anomaly_detection:
+  # Isolation Forest
+  isolation_forest:
+    enabled: true
+    contamination: 0.02
+    n_estimators: 100
+    max_samples: 256
+    random_state: 42
+  
+  # One-Class SVM
+  ocsvm:
+    enabled: false
+    kernel: "rbf"
+    nu: 0.02
+    gamma: "auto"
+  
+  # LSTM Autoencoder
+  lstm_autoencoder:
+    enabled: true
+    sequence_length: 20
+    encoding_dim: 16
+    epochs: 50
+    batch_size: 32
+    threshold_percentile: 95
+  
+  # General Settings
+  anomaly_threshold: 0.7
+  alert_cooldown_minutes: 30
+
+# Prediction Settings
+prediction:
+  # Prophet
+  prophet:
+    enabled: true
+    seasonality_mode: "multiplicative"
+    changepoint_prior_scale: 0.05
+    seasonality_prior_scale: 10.0
+    daily_seasonality: true
+    weekly_seasonality: true
+    yearly_seasonality: false
+  
+  # ARIMA
+  arima:
+    enabled: false
+    auto_order: true
+    max_p: 5
+    max_d: 2
+    max_q: 5
+  
+  # LSTM Predictor
+  lstm_predictor:
+    enabled: true
+    sequence_length: 24
+    hidden_units: 64
+    epochs: 100
+    batch_size: 32
+    dropout_rate: 0.2
+  
+  # General Settings
+  forecast_horizon: 48  # in units of resample_interval
+  confidence_interval: 0.95
+
+# Use Cases Configuration
+use_cases:
+  network_traffic:
+    enabled: true
+    metrics:
+      - "bandwidth_in"
+      - "bandwidth_out"
+      - "packet_loss"
+      - "latency"
+    anomaly_sensitivity: "medium"  # low, medium, high
+    
+  app_performance:
+    enabled: true
+    metrics:
+      - "response_time"
+      - "request_rate"
+      - "error_rate"
+      - "cpu_usage"
+    sla_threshold:
+      response_time_ms: 500
+      error_rate_percent: 1.0
+  
+  security_monitor:
+    enabled: false
+    metrics:
+      - "failed_login_attempts"
+      - "suspicious_connections"
+      - "firewall_blocks"
+    alert_priority: "high"
+
+# Integration Settings
+integration:
+  # Zabbix Sender
+  zabbix_sender:
+    enabled: true
+    server: "localhost"
+    port: 10051
+    hostname: "AI-Monitor"
+    items:
+      anomaly_score: "ai.anomaly.score"
+      anomaly_detected: "ai.anomaly.detected"
+      prediction: "ai.prediction.value"
+  
+  # Alert Manager
+  alert_manager:
+    enabled: true
+    channels:
+      - type: "email"
+        enabled: false
+        smtp_server: "smtp.gmail.com"
+        smtp_port: 587
+        from_email: "alert@example.com"
+        to_emails:
+          - "admin@example.com"
+      
+      - type: "webhook"
+        enabled: true
+        url: "http://localhost:8080/webhook/alerts"
+        method: "POST"
+        headers:
+          Content-Type: "application/json"
+      
+      - type: "slack"
+        enabled: false
+        webhook_url: "https://hooks.slack.com/services/YOUR/WEBHOOK/URL"
+
+# API Settings
+api:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 4
+  cors_origins:
+    - "http://localhost:3000"
+    - "http://localhost:8080"
+  api_key_enabled: true
+  api_keys:
+    - "dev-key-12345"  # For development only
+  rate_limit:
+    enabled: true
+    requests_per_minute: 60
+
+# Model Storage
+models:
+  save_path: "./models"
+  auto_save: true
+  versioning: true
+  retrain_interval_days: 7
+
+# Database Settings
+database:
+  type: "mongodb"  # mongodb, postgresql, sqlite
+  mongodb:
+    host: "localhost"
+    port: 27017
+    database: "ai_monitoring"
+    collections:
+      raw_data: "raw_metrics"
+      processed_data: "processed_metrics"
+      anomalies: "detected_anomalies"
+      predictions: "predictions"
+  
+  postgresql:
+    host: "localhost"
+    port: 5432
+    database: "ai_monitoring"
+    username: "postgres"
+    password: "postgres"
+
+# Evaluation Settings
+evaluation:
+  metrics:
+    anomaly:
+      - "precision"
+      - "recall"
+      - "f1_score"
+      - "false_positive_rate"
+    prediction:
+      - "mse"
+      - "rmse"
+      - "mae"
+      - "mape"
+      - "r2_score"
+  
+  validation_split: 0.2
+  cross_validation_folds: 5
